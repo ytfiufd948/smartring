@@ -1,0 +1,113 @@
+* 閲庣伀 F103 鎸囧崡鑰咃紙STM32F103VET6锛夎渹楦ｅ櫒
+ * 铚傞福鍣細PA8锛岄珮鐢靛钩鍝嶃€佷綆鐢靛钩鍋?
+ * 銆愪慨鏀广€戝姛鑳芥敼涓衡€滀笁鐭€佷笁闀裤€佷笁鐭€濓紙SOS 鑺傚锛夛紝鍙惊鐜?1 缁勫悗鍋滄銆?
+ * 搴擄細STM32F10x 鏍囧噯澶栬搴擄紙Keil MDK / 渭Vision5锛?
+ */
+
+#include "stm32f10x.h"
+
+#define BEEP_PORT      GPIOA
+#define BEEP_CLK       RCC_APB2Periph_GPIOA
+#define BEEP_PIN       GPIO_Pin_8
+#define BEEP_ON()      GPIO_SetBits(BEEP_PORT, BEEP_PIN)
+#define BEEP_OFF()     GPIO_ResetBits(BEEP_PORT, BEEP_PIN)
+
+/* ===== 鏃跺簭鍙傛暟锛屽彲鑷璋冩暣 ===== */
+#define BEEP_LOOP_TIMES    1U     /* 銆愪慨鏀广€戝惊鐜粍鏁帮細鏀逛负 1 缁勶紙涓夌煭涓夐暱涓夌煭锛?*/
+#define BEEP_SHORT_MS      120U   /* 鐭福鏃堕暱 */
+#define BEEP_LONG_MS       500U   /* 闀块福鏃堕暱 */
+#define BEEP_GAP_MS        150U   /* 姣忓０涔嬮棿鐨勯棿闅?*/
+#define BEEP_ROUND_GAP_MS  800U   /* 缁勯棿闂撮殧锛堝惊鐜?1 缁勬椂涓嶄細鐢ㄥ埌锛?*/
+
+/* 銆愪慨鏀瑰 1銆戞柊澧烇細鐢ㄦ暟缁勬弿杩版柊鐨勯福鍙簭鍒楋紝鏇夸唬鍘熸潵鐨勨€滅煭銆佺煭銆侀暱鈥濆浐瀹氬啓娉?*/
+static const uint32_t beep_pattern[] =
+{
+    BEEP_SHORT_MS, BEEP_SHORT_MS, BEEP_SHORT_MS,   /* 涓夌煭 */
+    BEEP_LONG_MS,  BEEP_LONG_MS,  BEEP_LONG_MS,    /* 涓夐暱 */
+    BEEP_SHORT_MS, BEEP_SHORT_MS, BEEP_SHORT_MS    /* 涓夌煭 */
+};
+#define BEEP_PATTERN_LEN  (sizeof(beep_pattern) / sizeof(beep_pattern[0]))
+
+/**
+ * @brief  姣绾у欢鏃讹紙鏌ヨ SysTick锛屼笉鍗犵敤涓柇锛岄伩鍏嶄笌宸ョ▼閲岀殑 delay.c 鍐茬獊锛?
+ * @note   SystemCoreClock 鐢?system_stm32f10x.c 涓殑 SystemInit() 璁剧疆锛岄粯璁?72MHz
+ */
+static void Delay_ms(uint32_t ms)
+{
+    while (ms > 0U)
+    {
+        /* 姣忔鏈€澶?100ms锛屼繚璇侀噸瑁呭€间笉瓒呰繃 24 浣?SysTick */
+        uint32_t n = (ms > 100U) ? 100U : ms;
+
+        SysTick->LOAD = (uint32_t)(SystemCoreClock / 1000U * n) - 1U;
+        SysTick->VAL  = 0U;
+        /* 閫夊唴鏍告椂閽?HCLK)锛屼笉寮€鍚?SysTick 涓柇锛涘惁鍒欑敤澶栭儴鏃堕挓浼氭參 8 鍊?*/
+        SysTick->CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_CLKSOURCE_Msk;
+
+        while ((SysTick->CTRL & SysTick_CTRL_COUNTFLAG_Msk) == 0U)
+        {
+            /* 绛夊緟璁℃暟鍒?0 */
+        }
+
+        SysTick->CTRL = 0U;
+        ms -= n;
+    }
+}
+
+/** @brief 楦ｅ彨涓€娆★細鍝?on_ms 姣鍚庡叧闂?*/
+static void Beep_once(uint32_t on_ms)
+{
+    BEEP_ON();
+    Delay_ms(on_ms);
+    BEEP_OFF();
+}
+
+int main(void)
+{
+    GPIO_InitTypeDef GPIO_InitStructure;
+    uint8_t round;
+    uint8_t i;
+
+    /* SystemInit() 宸茬敱鍚姩鏂囦欢鍦ㄥ浣嶅悗璋冪敤锛岀郴缁熸椂閽熼粯璁?72MHz */
+
+    /* 1. 鎵撳紑 GPIOA 鏃堕挓 */
+    RCC_APB2PeriphClockCmd(BEEP_CLK, ENABLE);
+
+    /* 2. PA8 閰嶇疆涓烘帹鎸借緭鍑?*/
+    GPIO_InitStructure.GPIO_Pin   = BEEP_PIN;
+    GPIO_InitStructure.GPIO_Mode  = GPIO_Mode_Out_PP;
+    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
+    GPIO_Init(BEEP_PORT, &GPIO_InitStructure);
+
+    /* 3. 鍒濆鐘舵€侊細鍏抽棴铚傞福鍣?*/
+    BEEP_OFF();
+
+    /* 4. 閲嶅 BEEP_LOOP_TIMES 缁?*/
+    for (round = 0; round < BEEP_LOOP_TIMES; round++)
+    {
+        /* 銆愪慨鏀瑰 2銆戞寜鏂板簭鍒椾緷娆￠福鍙?9 澹帮細鐭? 鈫?闀棵? 鈫?鐭? */
+        for (i = 0; i < BEEP_PATTERN_LEN; i++)
+        {
+            Beep_once(beep_pattern[i]);
+
+            /* 姣忎袱澹颁箣闂寸暀闂撮殧锛屾渶鍚庝竴澹板悗涓嶇暀锛屼氦缁欑粍闂村欢鏃?*/
+            if (i < (BEEP_PATTERN_LEN - 1U))
+            {
+                Delay_ms(BEEP_GAP_MS);
+            }
+        }
+
+        /* 缁勪笌缁勪箣闂村仠椤匡紱鏈€鍚庝竴缁勭粨鏉熷悗涓嶅啀寤舵椂 */
+        if (round < (BEEP_LOOP_TIMES - 1U))
+        {
+            Delay_ms(BEEP_ROUND_GAP_MS);
+        }
+    }
+
+    /* 5. 瀹屾垚鍚庡仠姝紝铚傞福鍣ㄤ繚鎸佸叧闂?*/
+    BEEP_OFF();
+    while (1)
+    {
+        /* 绋嬪簭鍋滃湪杩欓噷锛屼笉鍐嶅搷 */
+    }
+}
