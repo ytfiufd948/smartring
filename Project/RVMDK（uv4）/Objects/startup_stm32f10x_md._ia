@@ -1,0 +1,7 @@
+--cpu Cortex-M3 -g --apcs=interwork 
+-I D:\www\gcmb\Demo_Code\Project\RVMDK£¨uv4£©\RTE
+-I D:\www\gcmb\Demo_Code\Project\RVMDK£¨uv4£©\RTE\Device\STM32F103C8
+-I D:\ARM\PACK\ARM\CMSIS\4.3.0\CMSIS\Include
+-I D:\ARM\PACK\Keil\STM32F1xx_DFP\2.4.1\Device\Include
+--pd "__UVISION_VERSION SETA 515" --pd "_RTE_ SETA 1" --pd "STM32F10X_MD SETA 1"
+--list .\listings\startup_stm32f10x_md.lst --xref -o .\objects\startup_stm32f10x_md.o --depend .\objects\startup_stm32f10x_md.d "RTE\Device\STM32F103C8\startup_stm32f10x_md.s"

@@ -1,0 +1,7 @@
+-c --cpu Cortex-M3 -g -O0 --apcs=interwork --split_sections -I..\..\Libraries\FWlib\inc -I..\..\Libraries\CMSIS -I..\..\User
+-I D:\www\gcmb\Demo_Code\Project\RVMDK£¨uv4£©\RTE
+-I D:\www\gcmb\Demo_Code\Project\RVMDK£¨uv4£©\RTE\Device\STM32F103C8
+-I D:\ARM\PACK\ARM\CMSIS\4.3.0\CMSIS\Include
+-I D:\ARM\PACK\Keil\STM32F1xx_DFP\2.4.1\Device\Include
+-D__UVISION_VERSION="515" -D_RTE_ -DSTM32F10X_MD -DUSE_STDPERIPH_DRIVER -DSTM32F10X_MD
+-o .\objects\stm32f10x_rcc.o --omf_browse .\objects\stm32f10x_rcc.crf --depend .\objects\stm32f10x_rcc.d "..\..\Libraries\FWlib\src\stm32f10x_rcc.c"
